@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Anfrage – {{ l.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{{ url_for('main.listing', token=l.token) }}">← zurück zum Fahrzeug</a></p>
+<h1>Anfrage per E-Mail</h1>
+<p class="sub">{{ l.title }}{% if l.url %} · <a href="{{ l.url }}" target="_blank" rel="noopener noreferrer">Original-Inserat ↗</a>{% endif %}</p>
+
+<div class="cols">
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label for="to">An (E-Mail des Verkäufers)</label>
+  <input id="to" type="email" name="to" value="{{ form.to }}" list="haendler-mails" placeholder="verkauf@haendler.de" required>
+  <datalist id="haendler-mails">{% for d in dealers %}<option value="{{ d.email }}">{{ d.name }}</option>{% endfor %}</datalist>
+  <label for="subject">Betreff</label>
+  <input id="subject" type="text" name="subject" value="{{ form.subject }}" required>
+  <label for="body">Text</label>
+  <textarea id="body" class="mail" name="body" required>{{ form.body }}</textarea>
+  <div class="actions">
+    <button class="btn primary">Über das Team-Postfach senden</button>
+    <button class="btn" type="button" data-copy="#body">Text kopieren</button>
+    <a class="btn" href="{{ mailto }}" data-mailto>Im eigenen Mailprogramm öffnen</a>
+  </div>
+  <p class="small">Der Betreff bekommt automatisch eine Kennung wie <code>[LF10-A12]</code>. Antworten des Verkäufers
+  landen im Team-Postfach und erscheinen dann automatisch hier beim Fahrzeug, inklusive Anhängen wie Fotos oder Beladeliste.</p>
+</form>
+<div class="card">
+  <h3 style="margin-top:0">Keine E-Mail-Adresse im Inserat?</h3>
+  <p class="small">Bei mobile.de, Kleinanzeigen, truckscout24 &amp; Co. ist die Adresse meist verborgen. Dann:</p>
+  <ol class="small">
+    <li>„Text kopieren“ klicken</li>
+    <li>Original-Inserat öffnen und den Text ins Kontaktformular einfügen</li>
+    <li>Status auf „Angefragt“ setzen und die Antwort als Kommentar festhalten</li>
+  </ol>
+  <p class="small">Tipp: Händler mit E-Mail-Adresse unter <a href="{{ url_for('anfragen.dealers') }}">Händler</a> pflegen –
+  sie erscheinen dann oben als Vorschlag.</p>
+  <p class="small">Platzhalter in den Vorlagen (config.yaml → portal.anfragen): {titel}, {link}, {preis}, {baujahr},
+  {standort}, {organisation}, {name}, {signatur}.</p>
+</div>
+</div>
+{% endblock %}

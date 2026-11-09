@@ -54,37 +54,97 @@ ausgabe:
   ordner: ausgabe            # bericht.html, treffer.csv, alle_inserate.csv, treffer.json, suchbot.db
 
 # -----------------------------------------------------------------------------
+#  Gemeinsames E-Mail-Postfach des Teams (z. B. fahrzeug@feuerwehr-musterstadt.de)
+#  Wird genutzt für: Benachrichtigungen, Anfragen an Verkäufer/Händler (Versand),
+#  Antworten auf Anfragen und E-Mail-Suchaufträge (Lesen per IMAP).
+#  Passwort NICHT hier eintragen, sondern als Umgebungsvariable LF10_MAIL_PASSWORT.
+# -----------------------------------------------------------------------------
+email_konto:
+  smtp_server: smtp.ihr-anbieter.de        # Postausgang Ihres E-Mail-Anbieters
+  smtp_port: 587                           # 587 = STARTTLS, 465 = SSL
+  imap_server: imap.ihr-anbieter.de        # Posteingang
+  imap_port: 993
+  benutzer: name@beispiel.de
+  passwort_env: LF10_MAIL_PASSWORT
+  absender: name@beispiel.de
+  absender_name: "Freiwillige Feuerwehr Musterstadt – Fahrzeugbeschaffung"
+
+# -----------------------------------------------------------------------------
 #  Benachrichtigung über NEUE Treffer und Preissenkungen
-#  Passwörter/Tokens nicht hier eintragen, sondern als Umgebungsvariable setzen.
+#  Im Portal stellt jede Person unter „Profil“ selbst ein, ob sie per E-Mail
+#  und/oder WhatsApp benachrichtigt werden möchte. Hier zusätzliche Empfänger.
 # -----------------------------------------------------------------------------
 benachrichtigung:
   nur_kategorien: [treffer, knapp_ueber]   # optional zusätzlich: pruefen
   min_score: 50
   email:
     aktiv: false
-    smtp_server: smtp.ihr-anbieter.de      # SMTP-Server Ihres E-Mail-Anbieters
-    smtp_port: 587                         # 587 = STARTTLS, 465 = SSL
-    benutzer: name@beispiel.de
-    passwort_env: LF10_SMTP_PASSWORT       # Umgebungsvariable mit dem Passwort
-    absender: name@beispiel.de
-    empfaenger: [name@beispiel.de]
+    empfaenger: [name@beispiel.de]         # zusätzliche Empfänger (z. B. Wehrführung)
   telegram:
     aktiv: false
     bot_token_env: LF10_TELEGRAM_TOKEN     # Token von @BotFather
     chat_id: ""                            # eigene Chat-ID (z. B. via @userinfobot)
 
 # -----------------------------------------------------------------------------
+#  WhatsApp
+#  Teilen-Knöpfe im Portal funktionieren immer (ohne Einrichtung): Sie öffnen
+#  WhatsApp mit fertigem Text, man wählt die Team-Gruppe und sendet.
+#  Automatische Nachrichten bei neuen Treffern zusätzlich über einen Anbieter:
+#    aus       – keine automatischen Nachrichten
+#    callmebot – kostenlos; jede Person holt sich einen eigenen API-Key und trägt ihn
+#                im Portal unter „Profil“ ein (laut Anbieter nur für private Nutzung)
+#    cloud_api – offizielle WhatsApp Business Cloud API von Meta (Business-Konto,
+#                eigene Nummer, freigegebene Vorlage). Mit gruppe_id Versand in eine
+#                Gruppe, sofern Meta die Groups API freigeschaltet hat.
+# -----------------------------------------------------------------------------
+whatsapp:
+  anbieter: aus
+  cloud_api:
+    phone_number_id: ""
+    token_env: LF10_WHATSAPP_TOKEN
+    api_version: v21.0
+    vorlage: lf10_treffer                  # Vorlage mit einem Text-Parameter {{1}}
+    sprache: de
+    gruppe_id: ""                          # optional: ID einer per API erstellten Gruppe
+
+# -----------------------------------------------------------------------------
+#  Team-Portal (python portal.py)
+# -----------------------------------------------------------------------------
+portal:
+  titel: LF10-Suchportal
+  organisation: "die Freiwillige Feuerwehr Musterstadt"   # erscheint in Anfrage-Texten
+  basis_url: http://localhost:8080         # Adresse, unter der das Team das Portal erreicht
+                                           # (für Links in WhatsApp/E-Mail), z. B. https://lf10.meine-ff.de
+  host: 0.0.0.0                            # 0.0.0.0 = im Netzwerk erreichbar
+  port: 8080
+  hinter_proxy: false                      # true, wenn Caddy/nginx davor steht (Docker-Variante)
+  suchzeiten: ["07:40", "17:40"]           # automatische Suchläufe (leer = nur manuell)
+  antworten_abrufen_minuten: 15            # Team-Postfach so oft auf Antworten prüfen (0 = aus)
+  manuelle_suche_sperre_minuten: 30        # Mindestabstand für "Jetzt suchen" (Admins ausgenommen)
+  anfragen:
+    kopie_an_absender: true                # Absender bekommt Kopie (CC) an seine Profil-E-Mail
+    pause_sek: 1                           # Pause zwischen Händler-Mails
+    signatur: |
+      Freiwillige Feuerwehr Musterstadt
+      Musterstraße 1, 12345 Musterstadt
+    # Eigene Vorlagen (Platzhalter: {titel} {link} {preis} {baujahr} {standort}
+    # {organisation} {name} {signatur} {min_baujahr} {budget}):
+    # vorlage_inserat_betreff: "Anfrage zu Ihrem Inserat: {titel}"
+    # vorlage_inserat_text: |
+    #   ...
+    # vorlage_haendler_betreff: "..."
+    # vorlage_haendler_text: |
+    #   ...
+
+# -----------------------------------------------------------------------------
 #  E-Mail-Suchaufträge auswerten (empfohlen für mobile.de und Kleinanzeigen,
 #  die automatisierte Abrufe meist blockieren): Dort eine Suche speichern und
-#  per E-Mail benachrichtigen lassen – der Bot liest diese Mails per IMAP.
+#  per E-Mail benachrichtigen lassen – der Bot liest diese Mails per IMAP aus
+#  dem Team-Postfach (email_konto).
 # -----------------------------------------------------------------------------
 email_suchauftraege:
   aktiv: false
-  imap_server: imap.ihr-anbieter.de        # IMAP-Server Ihres E-Mail-Anbieters
-  imap_port: 993
-  benutzer: name@beispiel.de
-  passwort_env: LF10_IMAP_PASSWORT
-  ordner: INBOX                            # tipp: per Mailregel in eigenen Ordner sortieren
+  ordner: INBOX                            # Tipp: per Mailregel in eigenen Ordner sortieren
   tage: 14                                 # Mails der letzten N Tage auswerten
   absender_filter: [mobile.de, kleinanzeigen.de, truckscout24, maschinensucher, autoline, ebay, zoll-auktion]
 

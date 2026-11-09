@@ -1,0 +1,16 @@
+{# erwartet: inquiries #}
+{% for i in inquiries %}
+<div class="c">
+  <div class="meta">{{ i.sent_at|dt }} · {{ i.user_name or '?' }} → {{ i.to_email }}{% if i.dealer_name %} ({{ i.dealer_name }}){% endif %}
+    · {% if i.status == 'fehler' %}<span class="flag">Fehler: {{ i.error }}</span>{% elif i.status == 'beantwortet' %}<span class="plus">beantwortet</span>{% else %}{{ i.status }}{% endif %}</div>
+  <details><summary>{{ i.subject }}</summary><div class="pre small">{{ i.body }}</div></details>
+  {% for rep in i.replies %}
+  <div class="reply">
+    <div class="meta">↩ Antwort {{ rep.received_at|dt }} von {{ rep.from_addr }}</div>
+    <div class="pre">{{ rep.body }}</div>
+    {% if rep.attachments %}<div class="small">Anhänge:
+      {% for a in rep.attachments %}<a href="{{ url_for('anfragen.attachment', aid=a.id) }}">{{ a.filename }}</a> ({{ a.size|filesize }}){{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}

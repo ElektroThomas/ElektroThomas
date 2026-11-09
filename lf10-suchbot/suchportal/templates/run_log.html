@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="small"><a href="{{ url_for('main.runs') }}">← Suchläufe</a></p>
+<h1>Protokoll vom {{ r.started_at|dt }}</h1>
+<p class="sub">Auslöser: {{ r.triggered_by }} · {% if r.finished_at %}beendet {{ r.finished_at|dt }}{% else %}läuft noch{% endif %}</p>
+<pre class="log">{{ r.log or '–' }}</pre>
+{% endblock %}

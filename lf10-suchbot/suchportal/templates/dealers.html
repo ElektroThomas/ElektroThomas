@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Händler – {{ portal_title }}{% endblock %}
+{% block content %}
+<h1>Händler</h1>
+<p class="sub">Fachhändler und Aufbauer, die das Team per E-Mail anfragen kann.</p>
+<div class="actions"><a class="btn primary" href="{{ url_for('anfragen.dealer_inquiry') }}">✉ Suchanfrage an Händler senden</a></div>
+
+{% if dealers %}
+<div class="wrap"><table class="res">
+<thead><tr><th>Name</th><th>E-Mail</th><th>Telefon</th><th>Anfragen</th><th></th></tr></thead>
+<tbody>
+{% for d in dealers %}
+<tr class="{{ '' if d.active else 'closed' }}">
+  <td data-label="Name"><div><b>{{ d.name }}</b>{% if not d.active %} <span class="badge">inaktiv</span>{% endif %}
+    {% if d.website %}<div class="small"><a href="{{ d.website }}" target="_blank" rel="noopener noreferrer">{{ d.website }}</a></div>{% endif %}
+    {% if d.notes %}<div class="small">{{ d.notes }}</div>{% endif %}</div></td>
+  <td data-label="E-Mail">{% if d.email %}<a href="mailto:{{ d.email }}">{{ d.email }}</a>{% else %}<span class="flag">fehlt</span>{% endif %}</td>
+  <td data-label="Telefon">{% if d.phone %}<a href="tel:{{ d.phone }}">{{ d.phone }}</a>{% else %}–{% endif %}</td>
+  <td data-label="Anfragen">{{ d.n_inquiries }}{% if d.last_inquiry %} <span class="small">(zuletzt {{ d.last_inquiry|date }})</span>{% endif %}</td>
+  <td data-label=""><a class="btn small" href="{{ url_for('anfragen.dealer_edit', did=d.id) }}">Bearbeiten</a></td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="card">Noch keine Händler erfasst. Kontaktdaten findest du z. B. im
+<a href="https://www.truckscout24.de/tsd/tci-2402" target="_blank" rel="noopener noreferrer">truckscout24-Händlerverzeichnis</a>
+oder auf den Websites der Aufbauer.</div>
+{% endif %}
+
+<h2>Händler hinzufügen</h2>
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="grid2">
+    <div><label for="n">Name *</label><input id="n" type="text" name="name" required placeholder="z. B. Feuerwehrtechnik-Berlin"></div>
+    <div><label for="e">E-Mail</label><input id="e" type="email" name="email" placeholder="verkauf@…"></div>
+    <div><label for="t">Telefon</label><input id="t" type="tel" name="phone"></div>
+    <div><label for="w">Website</label><input id="w" type="url" name="website" placeholder="https://…"></div>
+  </div>
+  <label for="no">Notiz</label><input id="no" type="text" name="notes" placeholder="z. B. hat oft MLF auf Iveco">
+  <div class="actions"><button class="btn primary">Speichern</button></div>
+</form>
+{% endblock %}

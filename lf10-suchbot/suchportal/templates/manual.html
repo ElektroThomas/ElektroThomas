@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Fahrzeug erfassen – {{ portal_title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{{ url_for('main.index') }}">← Übersicht</a></p>
+<h1>Fahrzeug erfassen</h1>
+<p class="sub">Für Tipps, die der Bot nicht findet: Telefon, Händler-Mail, Messe, Nachbarwehr …</p>
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label for="t">Bezeichnung *</label>
+  <input id="t" type="text" name="title" value="{{ form.title }}" required placeholder="z. B. MAN TGM 13.290 LF 10 Ziegler, Werkfeuerwehr XY">
+  <label for="u">Link zum Inserat (optional)</label>
+  <input id="u" type="url" name="url" value="{{ form.url }}" placeholder="https://…">
+  <div class="grid3">
+    <div><label for="p">Preis in €</label><input id="p" type="text" inputmode="numeric" name="price" value="{{ form.price }}"></div>
+    <div><label for="y">Baujahr</label><input id="y" type="text" inputmode="numeric" name="year" value="{{ form.year }}"></div>
+    <div><label for="k">Kilometer</label><input id="k" type="text" inputmode="numeric" name="km" value="{{ form.km }}"></div>
+    <div><label for="l">Standort</label><input id="l" type="text" name="location" value="{{ form.location }}" placeholder="PLZ Ort"></div>
+    <div><label for="m">Kontakt-E-Mail</label><input id="m" type="email" name="contact_email" value="{{ form.contact_email }}"></div>
+    <div><label class="check" style="margin-top:34px"><input type="checkbox" name="price_net" value="1" {{ 'checked' if form.price_net }}> Preis ist netto</label></div>
+  </div>
+  <label for="n">Beschreibung / Ausstattung</label>
+  <textarea id="n" name="notes" placeholder="z. B. 1.600 l Wasser, FPN 10-2000, mit Beladung, Lichtmast">{{ form.notes }}</textarea>
+  <div class="actions"><button class="btn primary">Erfassen</button></div>
+  <p class="small">Typ und Score berechnet das Portal aus Bezeichnung und Beschreibung.</p>
+</form>
+{% endblock %}

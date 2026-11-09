@@ -1,0 +1,4 @@
+ausgabe/
+**/__pycache__/
+*.pyc
+.env

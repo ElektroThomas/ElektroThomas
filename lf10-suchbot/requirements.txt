@@ -2,5 +2,8 @@ requests>=2.28
 beautifulsoup4>=4.11
 PyYAML>=6.0
 lxml>=4.9
+# Team-Portal
+flask>=3.0
+waitress>=3.0
 # optional für Quellen mit "modus: browser":
 #   playwright>=1.40   (danach: playwright install chromium)

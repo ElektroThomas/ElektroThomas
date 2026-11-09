@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Team – {{ portal_title }}{% endblock %}
+{% block content %}
+<h1>Team</h1>
+<p class="sub">Wer Zugang zum Portal hat. Administratoren können Benutzer anlegen und Suchläufe ohne Sperrzeit starten.</p>
+<div class="wrap"><table class="res">
+<thead><tr><th>Name</th><th>Benutzer</th><th>Rolle</th><th>Benachrichtigung</th><th>Zuletzt angemeldet</th><th></th></tr></thead><tbody>
+{% for u in users %}
+<tr class="{{ '' if u.active else 'closed' }}">
+  <td data-label="Name">{{ u.display_name }}{% if not u.active %} <span class="badge">deaktiviert</span>{% endif %}</td>
+  <td data-label="Benutzer">{{ u.username }}</td>
+  <td data-label="Rolle">{{ 'Administrator' if u.role == 'admin' else 'Mitglied' }}</td>
+  <td data-label="Benachr.">{{ 'E-Mail' if u.notify_email }}{{ ' · ' if u.notify_email and u.notify_whatsapp }}{{ 'WhatsApp' if u.notify_whatsapp }}{% if not u.notify_email and not u.notify_whatsapp %}–{% endif %}</td>
+  <td data-label="Login">{{ u.last_login|dt or '–' }}</td>
+  <td data-label=""><a class="btn small" href="{{ url_for('auth.user_edit', uid=u.id) }}">Bearbeiten</a></td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+
+<h2>Person hinzufügen</h2>
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="grid3">
+    <div><label for="u">Benutzername *</label><input id="u" type="text" name="username" autocapitalize="none" required placeholder="z. B. mmueller"></div>
+    <div><label for="d">Anzeigename</label><input id="d" type="text" name="display_name" placeholder="Max Müller"></div>
+    <div><label for="p">Start-Passwort * (mind. 8 Zeichen)</label><input id="p" type="text" name="password" required autocomplete="off"></div>
+    <div><label for="e">E-Mail</label><input id="e" type="email" name="email"></div>
+    <div><label for="t">Handy (für WhatsApp)</label><input id="t" type="tel" name="phone" placeholder="0170 1234567"></div>
+    <div><label for="r">Rolle</label><select id="r" name="role">{% for v, label in roles %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="actions"><button class="btn primary">Anlegen</button></div>
+  <p class="small">Zugangsdaten persönlich weitergeben (nicht in die WhatsApp-Gruppe posten). Jede Person kann ihr Passwort unter „Profil“ ändern.</p>
+</form>
+{% endblock %}

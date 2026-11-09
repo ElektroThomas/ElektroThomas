@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Einrichtung – {{ portal_title }}{% endblock %}
+{% block content %}
+<div class="login card">
+  <h1>Ersteinrichtung</h1>
+  <p class="sub">Lege den ersten Administrator an. Weitere Teammitglieder fügst du danach unter „Team“ hinzu.</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <label for="u">Benutzername</label><input id="u" type="text" name="username" autocapitalize="none" required>
+    <label for="d">Anzeigename</label><input id="d" type="text" name="display_name" placeholder="z. B. Thomas Muster">
+    <label for="e">E-Mail (optional)</label><input id="e" type="email" name="email">
+    <label for="p">Passwort (mind. 8 Zeichen)</label><input id="p" type="password" name="password" autocomplete="new-password" required>
+    <label for="p2">Passwort wiederholen</label><input id="p2" type="password" name="password2" autocomplete="new-password" required>
+    <div class="actions"><button class="btn primary">Einrichten</button></div>
+  </form>
+</div>
+{% endblock %}

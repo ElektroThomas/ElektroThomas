@@ -38,9 +38,9 @@ jobs:
 
       - name: Suche ausführen
         env:
-          LF10_SMTP_PASSWORT: ${{ secrets.LF10_SMTP_PASSWORT }}
-          LF10_IMAP_PASSWORT: ${{ secrets.LF10_IMAP_PASSWORT }}
+          LF10_MAIL_PASSWORT: ${{ secrets.LF10_MAIL_PASSWORT }}
           LF10_TELEGRAM_TOKEN: ${{ secrets.LF10_TELEGRAM_TOKEN }}
+          LF10_WHATSAPP_TOKEN: ${{ secrets.LF10_WHATSAPP_TOKEN }}
         run: python suchbot.py
 
       - name: Datenbank speichern

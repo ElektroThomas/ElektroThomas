@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Fahrzeuge</h1>
+<p class="sub">
+  {% if run %}Letzter Suchlauf: {{ run.finished_at|dt }} ({{ run.triggered_by }}){% else %}Noch kein Suchlauf im Portal – unter „Suchläufe“ starten.{% endif %}
+  {% if jobs.running %} · <b>Suchlauf läuft gerade …</b>{% endif %}
+</p>
+
+<div class="tiles">
+  <a class="tile" href="{{ url_for('main.index', ansicht='treffer') }}"><b>{{ counts.get('treffer', 0) }}</b><span>Treffer</span></a>
+  <a class="tile" href="{{ url_for('main.index', ansicht='knapp_ueber') }}"><b>{{ counts.get('knapp_ueber', 0) }}</b><span>Knapp über Budget</span></a>
+  <a class="tile" href="{{ url_for('main.index', ansicht='pruefen') }}"><b>{{ counts.get('pruefen', 0) }}</b><span>Prüfen (Angaben fehlen)</span></a>
+  <a class="tile" href="{{ url_for('main.index', ansicht='bearbeitung') }}"><b>{{ in_work }}</b><span>In Bearbeitung</span></a>
+  <div class="tile"><b>{{ n_new }}</b><span>Neu im letzten Lauf</span></div>
+</div>
+
+<div class="actions">
+  <a class="btn primary" href="{{ url_for('main.manual') }}">+ Fahrzeug erfassen</a>
+  <a class="btn wa" href="{{ digest_share }}" target="_blank" rel="noopener noreferrer">Stand per WhatsApp teilen</a>
+  <a class="btn" href="{{ url_for('anfragen.dealer_inquiry') }}">Suchanfrage an Händler</a>
+  <a class="btn" href="{{ url_for('main.report') }}" target="_blank">Bericht (HTML)</a>
+</div>
+
+<nav class="tabs">
+  {% for v, label in views %}<a href="{{ url_for('main.index', ansicht=v) }}" class="{{ 'on' if v == view }}">{{ label }}</a>{% endfor %}
+</nav>
+
+<form class="filters" method="get">
+  <input type="hidden" name="ansicht" value="{{ view }}">
+  <div><label for="fs">Status</label>
+    <select id="fs" name="status"><option value="">alle</option>
+      {% for s, label in statuses %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div><label for="fz">Zuständig</label>
+    <select id="fz" name="zustaendig"><option value="">alle</option>
+      <option value="ich" {{ 'selected' if assignee == 'ich' }}>ich</option>
+      <option value="keiner" {{ 'selected' if assignee == 'keiner' }}>niemand</option>
+      {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if assignee == u.id|string }}>{{ u.display_name }}</option>{% endfor %}
+    </select></div>
+  <div><label for="fq">Suche</label><input id="fq" type="search" name="q" value="{{ q }}" placeholder="HLF, Atego, Bayern …"></div>
+  <div><label class="check"><input type="checkbox" name="abgelehnte" value="1" {{ 'checked' if show_closed }}> abgelehnte zeigen</label></div>
+  <div><button class="btn">Filtern</button></div>
+</form>
+
+{% if rows %}
+<div class="wrap"><table class="res">
+<thead><tr><th>Score</th><th>Typ</th><th>Fahrzeug</th><th>Bj.</th><th>Preis</th><th>Standort</th><th>Status</th><th>Zuständig</th><th></th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr class="{{ 'closed' if r.status == 'abgelehnt' }}">
+  <td class="num score" data-label="Score">{{ r.score }}</td>
+  <td class="typ" data-label="Typ">{{ r.vtype or '–' }}</td>
+  <td data-label="Fahrzeug"><div>
+    <a href="{{ url_for('main.listing', token=r.token) }}">{{ r.title or r.url }}</a>
+    {% if r.is_new %}<span class="badge new">NEU</span>{% endif %}
+    {% if r.prev_price and r.price_gross and r.price_gross < r.prev_price %}<span class="badge drop">PREIS ↓</span>{% endif %}
+    {% if r.stale %}<span class="badge stale">nicht mehr gefunden</span>{% endif %}
+    {% if r.manual %}<span class="badge">manuell</span>{% endif %}
+    <div class="small">{{ r.source }}{% if r.n_comments %} · 💬 {{ r.n_comments }}{% endif %}{% if r.n_inquiries %} · ✉ {{ r.n_inquiries }}{% endif %}{% if r.n_replies %} · ↩ {{ r.n_replies }} Antwort{{ 'en' if r.n_replies > 1 }}{% endif %}</div>
+  </div></td>
+  <td class="num" data-label="Baujahr">{{ r.year or '–' }}{% if r.year_estimated %} ?{% endif %}</td>
+  <td class="num" data-label="Preis">{% if r.price %}{{ r.price|eur }}{% if r.price_net %} netto{% endif %}{% elif r.price_on_request %}auf Anfrage{% else %}–{% endif %}</td>
+  <td data-label="Standort">{{ r.location or '–' }}</td>
+  <td data-label="Status"><span class="st st-{{ r.status }}">{{ r.status_label }}</span></td>
+  <td data-label="Zuständig">{{ r.assignee_name or '–' }}</td>
+  <td data-label="Teilen"><a class="btn small wa" href="{{ r.share }}" target="_blank" rel="noopener noreferrer" title="Per WhatsApp teilen">WhatsApp</a></td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="card">Keine Fahrzeuge für diese Auswahl.</div>
+{% endif %}
+
+{% if activity %}
+<h2>Letzte Aktivitäten im Team</h2>
+<div class="card"><ul class="feed">
+{% for a in activity %}
+  <li><span class="small">{{ a.created_at|dt }}</span> · <b>{{ a.user_name or 'System' }}</b> {{ a.action }}
+  {% if a.token %} – <a href="{{ url_for('main.listing', token=a.token) }}">{{ (a.listing_title or 'Fahrzeug')[:60] }}</a>{% endif %}</li>
+{% endfor %}
+</ul></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Anmelden – {{ portal_title }}{% endblock %}
+{% block content %}
+<div class="login card">
+  <h1>{{ portal_title }}</h1>
+  <p class="sub">Bitte anmelden.</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="u">Benutzername</label>
+    <input id="u" type="text" name="username" autocomplete="username" autocapitalize="none" required autofocus>
+    <label for="p">Passwort</label>
+    <input id="p" type="password" name="password" autocomplete="current-password" required>
+    <div class="actions"><button class="btn primary">Anmelden</button></div>
+  </form>
+  <p class="small">Zugang vergessen? Ein Administrator kann das Passwort unter „Team“ neu setzen.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+# Caddy holt das HTTPS-Zertifikat automatisch (Let's Encrypt).
+# PORTAL_DOMAIN in .env setzen, z. B. lf10.meine-feuerwehr.de (DNS muss auf den Server zeigen).
+{$PORTAL_DOMAIN} {
+	encode gzip
+	reverse_proxy portal:8080
+}

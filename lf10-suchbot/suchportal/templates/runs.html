@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Suchläufe – {{ portal_title }}{% endblock %}
+{% block bodyattrs %}{% if jobs.running %} data-reload="15"{% endif %}{% endblock %}
+{% block content %}
+<h1>Suchläufe</h1>
+<p class="sub">Der Bot sucht automatisch zu den Zeiten aus <code>config.yaml</code> (portal.suchzeiten). Hier lässt sich zusätzlich ein Lauf starten.</p>
+<div class="actions">
+  {% if jobs.running %}
+    <span class="btn" aria-disabled="true">⟳ Suchlauf läuft seit {{ jobs.running_since|dt }} ({{ jobs.running_by }}) …</span>
+  {% else %}
+    <form method="post" action="{{ url_for('main.run_start') }}" class="inline" data-confirm="Suchlauf jetzt starten? Er dauert einige Minuten.">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn primary">Jetzt suchen</button></form>
+  {% endif %}
+  <form method="post" action="{{ url_for('anfragen.check_mailbox') }}" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn">Postfach auf Antworten prüfen</button></form>
+  <a class="btn" href="{{ url_for('main.report') }}" target="_blank">Bericht (HTML)</a>
+</div>
+
+{% if latest and latest.summary.sources %}
+<h2>Quellen beim letzten Lauf ({{ latest.finished_at|dt }})</h2>
+<div class="wrap"><table class="res">
+<thead><tr><th>Quelle</th><th>Seiten</th><th>Inserate</th><th>Status</th></tr></thead><tbody>
+{% for s in latest.summary.sources %}
+<tr><td data-label="Quelle">{{ s.name }}</td><td data-label="Seiten">{{ s.pages }}</td><td data-label="Inserate">{{ s.found }}</td>
+<td data-label="Status" class="{{ 'plus' if s.ok else 'flag' }}">{{ s.status }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endif %}
+
+<h2>Verlauf</h2>
+{% if runs %}
+<div class="wrap"><table class="res">
+<thead><tr><th>Start</th><th>Auslöser</th><th>Ergebnis</th><th>Protokoll</th></tr></thead><tbody>
+{% for r in runs %}
+<tr>
+  <td data-label="Start">{{ r.started_at|dt }}</td>
+  <td data-label="Auslöser">{{ r.triggered_by }}</td>
+  <td data-label="Ergebnis">{% if not r.finished_at %}läuft …{% elif not r.ok %}<span class="flag">Fehler</span>{% else %}
+    {% set c = r.summary.counts or {} %}{{ c.get('gelesen', 0) }} gelesen · {{ c.get('treffer', 0) }} Treffer · {{ c.get('knapp_ueber', 0) }} knapp · {{ c.get('pruefen', 0) }} prüfen · {{ c.get('neu', 0) }} neu{% endif %}</td>
+  <td data-label="Protokoll"><a href="{{ url_for('main.run_log', rid=r.id) }}">ansehen</a></td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<div class="card">Noch keine Suchläufe.</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Anfragen – {{ portal_title }}{% endblock %}
+{% block content %}
+<h1>Anfragen &amp; Antworten</h1>
+<p class="sub">Alle E-Mail-Anfragen des Teams. Antworten werden automatisch aus dem Team-Postfach zugeordnet.</p>
+<div class="actions">
+  <form method="post" action="{{ url_for('anfragen.check_mailbox') }}" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn">Postfach jetzt prüfen</button></form>
+  <a class="btn" href="{{ url_for('anfragen.dealer_inquiry') }}">✉ Suchanfrage an Händler</a>
+</div>
+{% if inquiries %}
+<div class="card thread">
+{% for i in inquiries %}
+  {% if i.token %}<div class="small" style="margin-top:8px">Fahrzeug: <a href="{{ url_for('main.listing', token=i.token) }}">{{ i.listing_title or 'Fahrzeug' }}</a></div>
+  {% elif i.dealer_name %}<div class="small" style="margin-top:8px">Händler-Suchanfrage: <a href="{{ url_for('anfragen.dealer_edit', did=i.dealer_id) }}">{{ i.dealer_name }}</a></div>{% endif %}
+  {% with inquiries=[i] %}{% include "_inquiry_list.html" %}{% endwith %}
+{% endfor %}
+</div>
+{% else %}
+<div class="card">Noch keine Anfragen gesendet.</div>
+{% endif %}
+{% endblock %}

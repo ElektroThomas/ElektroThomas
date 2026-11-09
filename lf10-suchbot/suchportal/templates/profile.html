@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Profil – {{ portal_title }}{% endblock %}
+{% block content %}
+<h1>Mein Profil</h1>
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="grid2">
+    <div><label for="d">Anzeigename</label><input id="d" type="text" name="display_name" value="{{ user.display_name }}"></div>
+    <div><label for="e">E-Mail</label><input id="e" type="email" name="email" value="{{ user.email }}"></div>
+    <div><label for="t">Handy (für WhatsApp)</label><input id="t" type="tel" name="phone" value="{{ user.phone }}" placeholder="0170 1234567"></div>
+    <div><label for="k">CallMeBot-API-Key (nur bei Anbieter „callmebot“)</label><input id="k" type="text" name="callmebot_apikey" value="{{ user.callmebot_apikey }}" autocomplete="off"></div>
+  </div>
+  <h3>Bei neuen Treffern benachrichtigen</h3>
+  <label class="check"><input type="checkbox" name="notify_email" value="1" {{ 'checked' if user.notify_email }}> per E-Mail</label>
+  <label class="check"><input type="checkbox" name="notify_whatsapp" value="1" {{ 'checked' if user.notify_whatsapp }}> per WhatsApp (wenn vom Administrator eingerichtet)</label>
+  <div class="actions"><button class="btn primary">Speichern</button></div>
+  <details class="small"><summary>WhatsApp-Push mit CallMeBot einrichten</summary>
+    <ol>
+      <li>Die Telefonnummer des CallMeBot-Dienstes laut <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noopener noreferrer">callmebot.com</a> als Kontakt speichern.</li>
+      <li>Diesem Kontakt per WhatsApp „I allow callmebot to send me messages“ schicken.</li>
+      <li>Den zurückgeschickten API-Key oben eintragen, Handynummer eintragen, „per WhatsApp“ anhaken.</li>
+    </ol>
+    <p>Hinweis: Externer Dienst, laut Anbieter nur für private Nutzung. Die Treffer-Infos laufen über dessen Server.</p>
+  </details>
+</form>
+
+<h2>Passwort ändern</h2>
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="aktion" value="passwort">
+  <div class="grid3">
+    <div><label for="o">Aktuelles Passwort</label><input id="o" type="password" name="old_password" autocomplete="current-password" required></div>
+    <div><label for="p">Neues Passwort</label><input id="p" type="password" name="password" autocomplete="new-password" required></div>
+    <div><label for="p2">Wiederholen</label><input id="p2" type="password" name="password2" autocomplete="new-password" required></div>
+  </div>
+  <div class="actions"><button class="btn">Passwort ändern</button></div>
+</form>
+{% endblock %}

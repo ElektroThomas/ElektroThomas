@@ -484,10 +484,39 @@ _NOISE_BLOCK = re.compile(
 )
 
 
+_EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.([a-z]{2,24})\b", re.I)
+_NO_CONTACT = re.compile(
+    r"(?:^|[@.])(?:mobile\.de|kleinanzeigen\.de|ebay\.[a-z.]+|truckscout24\.[a-z.]+|maschinensucher\.[a-z.]+|"
+    r"machineseeker\.[a-z.]+|autoline\.[a-z.]+|zoll-auktion\.de|vebeg\.de|example\.(?:com|org|net|de)|"
+    r"sentry[\w.-]*|wixpress\.com)$|^(?:no-?reply|do-?not-?reply|datenschutz|privacy|abuse|webmaster)@",
+    re.I,
+)
+_FILE_TLDS = {"png", "jpg", "jpeg", "gif", "webp", "svg", "css", "js", "ico", "avif"}
+
+
+def extract_contact_email(soup: BeautifulSoup) -> str:
+    """Erste plausible Anbieter-E-Mail (mailto-Links zuerst), ohne Portal-/Systemadressen."""
+    candidates = []
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        if href.lower().startswith("mailto:"):
+            candidates.append(unquote(href[7:].split("?")[0]))
+    candidates += [m.group(0) for m in _EMAIL_RE.finditer(soup.get_text(" ", strip=True))]
+    for c in candidates:
+        c = c.strip().strip(".,;:").lower()
+        m = _EMAIL_RE.fullmatch(c)
+        if not m or m.group(1).lower() in _FILE_TLDS or _NO_CONTACT.search(c):
+            continue
+        return c
+    return ""
+
+
 def enrich_from_detail(lst: Listing, html: str, today: date | None = None) -> None:
     """Fehlende Angaben aus der Detailseite eines Inserats ergänzen."""
     today = today or date.today()
     soup = make_soup(html)
+    if not lst.contact_email:
+        lst.contact_email = extract_contact_email(soup)
     for ld in extract_jsonld(soup, lst.url, lst.source, today):
         if lst.price is None and ld.price is not None:
             lst.price = ld.price

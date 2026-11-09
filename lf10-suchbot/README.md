@@ -1,8 +1,10 @@
 # LF10-Suchbot
 
-Der Bot durchsucht deutsche Gebrauchtfahrzeug-Portale nach **Löschfahrzeugen, die mit einem LF 10 vergleichbar sind**. Voreingestellt sind: **höchstens 10 Jahre alt** (Baujahr/EZ ab 2016), **Budget bis 150.000 € brutto**, **ganz Deutschland**. Jedes Inserat bekommt einen Score für die Vergleichbarkeit mit dem LF 10. Das Ergebnis ist ein übersichtlicher Bericht im Browser. Optional meldet der Bot neue Treffer per E-Mail oder Telegram.
+Der Bot durchsucht deutsche Gebrauchtfahrzeug-Portale nach **Löschfahrzeugen, die mit einem LF 10 vergleichbar sind**. Voreingestellt sind: **höchstens 10 Jahre alt** (Baujahr/EZ ab 2016), **Budget bis 150.000 € brutto**, **ganz Deutschland**. Jedes Inserat bekommt einen Score für die Vergleichbarkeit mit dem LF 10. Das Ergebnis ist ein übersichtlicher Bericht im Browser. Optional meldet der Bot neue Treffer per E-Mail, Telegram oder WhatsApp.
 
 Welche Fahrzeugtypen als Alternative in Frage kommen, steht in **[LF10-Alternativen.md](LF10-Alternativen.md)**.
+
+> **Team-Portal:** Wenn mehrere Personen zusammenarbeiten, `start_portal.bat` bzw. `python portal.py` starten. Das ist eine Web-Oberfläche mit eigenem Zugang je Person, Status und Zuständigkeit pro Fahrzeug, Kommentaren, E-Mail-Anfragen an Verkäufer und Händler (Antworten werden automatisch zugeordnet) und WhatsApp-Teilen. Anleitung: **[PORTAL.md](PORTAL.md)**.
 
 ## Schnellstart
 
@@ -63,9 +65,9 @@ mobile.de und Kleinanzeigen blockieren automatisierte Abrufe meist. Regelkonform
 1. **mobile.de:** Suche öffnen (Link steht im Bericht unter „Manuelle Suche“). Erstzulassung ab 2016 und Preis bis 150.000 € setzen, dann „Suche speichern“ und E-Mail-Benachrichtigung aktivieren.
 2. **Kleinanzeigen:** Suche „Feuerwehr“ in „Nutzfahrzeuge & Anhänger“, dann „Suche speichern“ mit E-Mail-Benachrichtigung. Dasselbe für „LF 10“, „HLF 10“ und „MLF“.
 3. Optional dasselbe bei truckscout24, autoline und eBay.
-4. In `config.yaml` unter `email_suchauftraege` den IMAP-Server und Benutzer eintragen und `aktiv: true` setzen. Das Passwort als Umgebungsvariable setzen:
-   - Windows: `setx LF10_IMAP_PASSWORT "geheim"` (danach neue Konsole öffnen)
-   - Linux/macOS: `export LF10_IMAP_PASSWORT=geheim`
+4. In `config.yaml` unter `email_konto` das Team-Postfach eintragen (SMTP/IMAP-Server, Benutzer) und unter `email_suchauftraege` `aktiv: true` setzen. Das Passwort als Umgebungsvariable setzen:
+   - Windows: `setx LF10_MAIL_PASSWORT "geheim"` (danach neue Konsole öffnen)
+   - Linux/macOS: `export LF10_MAIL_PASSWORT=geheim`
 
 Der Bot liest die Mails nur. Er markiert sie nicht als gelesen und löscht nichts. Er wertet die Inserate darin genauso aus wie die direkt abgerufenen. Tipp: Die Portal-Mails per Mailregel in einen eigenen Ordner sortieren und diesen als `ordner` eintragen.
 
@@ -73,8 +75,9 @@ Der Bot liest die Mails nur. Er markiert sie nicht als gelesen und löscht nicht
 
 In `config.yaml` unter `benachrichtigung`:
 
-- **E-Mail:** SMTP-Server, Benutzer, Empfänger eintragen und `aktiv: true` setzen. Passwort als Umgebungsvariable `LF10_SMTP_PASSWORT`.
+- **E-Mail:** Team-Postfach unter `email_konto` eintragen, unter `benachrichtigung.email` Empfänger eintragen und `aktiv: true` setzen. Passwort als Umgebungsvariable `LF10_MAIL_PASSWORT`. Im Portal stellt jede Person unter „Profil“ selbst ein, ob sie benachrichtigt werden will.
 - **Telegram:** Bot bei @BotFather anlegen, Token als `LF10_TELEGRAM_TOKEN` setzen, `chat_id` eintragen und `aktiv: true` setzen.
+- **WhatsApp:** `whatsapp.anbieter` auf `callmebot` oder `cloud_api` stellen. Details und Vor- und Nachteile stehen in [PORTAL.md](PORTAL.md#4-whatsapp).
 
 Gemeldet werden nur **neue** Inserate und **Preissenkungen** mit Mindest-Score (Standard 50) aus den Kategorien Treffer und Knapp über Budget. Jedes Inserat wird nur einmal gemeldet.
 

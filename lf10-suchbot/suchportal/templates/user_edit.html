@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="small"><a href="{{ url_for('auth.users') }}">← Team</a></p>
+<h1>{{ u.display_name }} <span class="small">({{ u.username }})</span></h1>
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="grid2">
+    <div><label for="d">Anzeigename</label><input id="d" type="text" name="display_name" value="{{ u.display_name }}"></div>
+    <div><label for="r">Rolle</label><select id="r" name="role">{% for v, label in roles %}<option value="{{ v }}" {{ 'selected' if v == u.role }}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="e">E-Mail</label><input id="e" type="email" name="email" value="{{ u.email }}"></div>
+    <div><label for="t">Handy</label><input id="t" type="tel" name="phone" value="{{ u.phone }}"></div>
+    <div><label for="p">Neues Passwort (leer = unverändert)</label><input id="p" type="text" name="password" autocomplete="off"></div>
+  </div>
+  <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if u.active }}> Zugang aktiv</label>
+  <div class="actions"><button class="btn primary">Speichern</button></div>
+</form>
+{% endblock %}

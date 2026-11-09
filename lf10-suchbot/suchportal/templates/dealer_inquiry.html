@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Suchanfrage an Händler – {{ portal_title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{{ url_for('anfragen.dealers') }}">← Händler</a></p>
+<h1>Suchanfrage an Händler</h1>
+<p class="sub">Jeder ausgewählte Händler bekommt eine eigene E-Mail (kein offener Verteiler). Antworten erscheinen unter „Anfragen“.</p>
+{% if not dealers %}
+<div class="card">Noch keine Händler mit E-Mail-Adresse. <a href="{{ url_for('anfragen.dealers') }}">Händler anlegen</a>.</div>
+{% else %}
+<form class="cols" method="post" data-confirm="Suchanfrage jetzt an die ausgewählten Händler senden?">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="card">
+    <label for="subject">Betreff</label><input id="subject" type="text" name="subject" value="{{ form.subject }}" required>
+    <label for="body">Text</label><textarea id="body" class="mail" name="body" required>{{ form.body }}</textarea>
+    <div class="actions"><button class="btn primary">An ausgewählte Händler senden</button>
+      <button class="btn" type="button" data-copy="#body">Text kopieren</button></div>
+  </div>
+  <div class="card dealer-list">
+    <label class="check"><input type="checkbox" id="alle-haendler" checked> alle auswählen</label>
+    {% for d in dealers %}
+    <label><input type="checkbox" name="dealer" value="{{ d.id }}" {{ 'checked' if d.id in form.ids }}>
+      <span><b>{{ d.name }}</b><br><span class="small">{{ d.email }}</span></span></label>
+    {% endfor %}
+  </div>
+</form>
+{% endif %}
+{% endblock %}

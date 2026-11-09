@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="small"><a href="{{ url_for('anfragen.dealers') }}">← Händler</a></p>
+<h1>{{ d.name }}</h1>
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="grid2">
+    <div><label for="n">Name</label><input id="n" type="text" name="name" value="{{ d.name }}" required></div>
+    <div><label for="e">E-Mail</label><input id="e" type="email" name="email" value="{{ d.email }}"></div>
+    <div><label for="t">Telefon</label><input id="t" type="tel" name="phone" value="{{ d.phone }}"></div>
+    <div><label for="w">Website</label><input id="w" type="url" name="website" value="{{ d.website }}"></div>
+  </div>
+  <label for="no">Notiz</label><input id="no" type="text" name="notes" value="{{ d.notes }}">
+  <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if d.active }}> aktiv</label>
+  <div class="actions"><button class="btn primary">Speichern</button></div>
+</form>
+<form method="post" data-confirm="Händler wirklich deaktivieren?">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="aktion" value="loeschen">
+  <button class="btn small">Händler deaktivieren</button></form>
+<h2>Anfragen an diesen Händler ({{ inquiries|length }})</h2>
+<div class="card">{% for i in inquiries %}<div class="small">{{ i.sent_at|dt }} – {{ i.subject }} ({{ i.status }})</div>
+{% else %}<span class="small">Noch keine.</span>{% endfor %}</div>
+{% endblock %}

@@ -63,6 +63,9 @@ class Config:
     output_dir: Path = Path("ausgabe")
     notify: dict = field(default_factory=dict)
     mail_import: dict = field(default_factory=dict)
+    mail_account: dict = field(default_factory=dict)   # gemeinsames Team-Postfach (SMTP + IMAP)
+    whatsapp: dict = field(default_factory=dict)
+    portal: dict = field(default_factory=dict)
     manual_links: list[dict] = field(default_factory=list)
     demo: bool = False
     path: Path | None = None
@@ -136,6 +139,13 @@ def load_config(path: str | Path, today: date | None = None) -> Config:
     if not out_dir.is_absolute():
         out_dir = (base_dir / out_dir).resolve()
 
+    # Gemeinsames E-Mail-Konto: Einstellungen gelten für Benachrichtigungen, Suchaufträge und
+    # Anfragen; einzelne Abschnitte dürfen sie überschreiben (ältere Konfigurationen bleiben gültig).
+    account = dict(raw.get("email_konto") or {})
+    notify = dict(raw.get("benachrichtigung") or {})
+    notify["email"] = {**account, **(notify.get("email") or {})}
+    mail_import = {**account, **(raw.get("email_suchauftraege") or {})}
+
     return Config(
         criteria=criteria,
         fetch=fetch,
@@ -145,8 +155,11 @@ def load_config(path: str | Path, today: date | None = None) -> Config:
         details_for_equipment=bool(ab.get("details_fuer_ausstattung", True)),
         debug_html=bool(ab.get("debug_html_speichern", False)),
         output_dir=out_dir,
-        notify=raw.get("benachrichtigung", {}) or {},
-        mail_import=raw.get("email_suchauftraege", {}) or {},
+        notify=notify,
+        mail_import=mail_import,
+        mail_account=account,
+        whatsapp=raw.get("whatsapp", {}) or {},
+        portal=raw.get("portal", {}) or {},
         manual_links=raw.get("manuelle_links", []) or [],
         demo=bool(raw.get("demo", False)),
         path=path,

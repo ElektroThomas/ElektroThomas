@@ -5,7 +5,8 @@ import argparse
 import re
 import sys
 import time
-from datetime import date
+from datetime import date, datetime
+from typing import Callable
 from pathlib import Path
 from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
 
@@ -26,6 +27,9 @@ def log(msg: str) -> None:
     print(msg, flush=True)
 
 
+LogFn = Callable[[str], None]
+
+
 def page_url(su: SourceUrl, page: int) -> str:
     if page == 1:
         return su.url
@@ -37,7 +41,8 @@ def page_url(su: SourceUrl, page: int) -> str:
     return urlunparse(p._replace(query=urlencode(q)))
 
 
-def crawl_source(src: Source, fetcher: Fetcher, cfg: Config, today: date) -> tuple[list[Listing], dict]:
+def crawl_source(src: Source, fetcher: Fetcher, cfg: Config, today: date,
+                 log: LogFn = log) -> tuple[list[Listing], dict]:
     st = {"name": src.name, "pages": 0, "found": 0, "ok": True, "status": "ok"}
     found: dict[str, Listing] = {}
     problems: list[str] = []
@@ -125,7 +130,7 @@ def apply_cached_details(x: Listing, d: dict) -> None:
 
 
 def load_details(listings: list[Listing], fetcher: Fetcher, store: Store, cfg: Config,
-                 browser_hosts: set[str], today: date) -> int:
+                 browser_hosts: set[str], today: date, log: LogFn = log) -> int:
     todo = sorted((x for x in listings if needs_details(x, cfg.details_for_equipment)),
                   key=lambda x: (not missing_core_data(x), -x.score))
     loaded = 0
@@ -148,9 +153,26 @@ def load_details(listings: list[Listing], fetcher: Fetcher, store: Store, cfg: C
     return loaded
 
 
+def notification_candidates(store: Store, listings: list[Listing], ncfg: dict) -> list[Listing]:
+    """Neue (noch nicht gemeldete) Treffer und Preissenkungen gemäß Benachrichtigungs-Einstellungen."""
+    cats = set(ncfg.get("nur_kategorien") or [TREFFER, KNAPP_UEBER])
+    min_score = int(ncfg.get("min_score", 0))
+    candidates = [x for x in listings if x.category in cats and x.score >= min_score]
+    fresh = store.unnotified([x.key for x in candidates])
+    return [x for x in candidates if x.key in fresh or x.previous_price]
+
+
+def summary_item(x: Listing) -> dict:
+    return {k: getattr(x, k) for k in ("key", "title", "url", "vtype", "year", "price", "price_net",
+                                       "price_gross", "previous_price", "location", "score", "category",
+                                       "is_new")}
+
+
 def run(cfg: Config, only: set[str] | None = None, skip_details: bool = False,
-        notify_enabled: bool = True) -> int:
+        notify_enabled: bool = True, log: LogFn = log) -> dict:
+    """Ein kompletter Suchlauf. Gibt eine Zusammenfassung zurück (für Portal/Protokoll)."""
     today = date.today()
+    started = datetime.now().isoformat(timespec="seconds")
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
     crit = cfg.criteria
     log(f"LF10-Suchbot – Baujahr ab {crit.min_year}, max. {fmt_eur(crit.max_price)} {crit.price_basis}")
@@ -164,7 +186,7 @@ def run(cfg: Config, only: set[str] | None = None, skip_details: bool = False,
             if not src.active or (only and src.name not in only):
                 continue
             log(f"→ {src.name}")
-            found, st = crawl_source(src, fetcher, cfg, today)
+            found, st = crawl_source(src, fetcher, cfg, today, log=log)
             all_listings.extend(found)
             status.append(st)
 
@@ -181,7 +203,7 @@ def run(cfg: Config, only: set[str] | None = None, skip_details: bool = False,
         if not skip_details and cfg.details_max > 0:
             browser_hosts = {urlparse(u.url).netloc for s in cfg.sources if s.browser for u in s.urls}
             log(f"→ Detailseiten für Inserate mit fehlenden Angaben (max. {cfg.details_max})")
-            n = load_details(listings, fetcher, store, cfg, browser_hosts, today)
+            n = load_details(listings, fetcher, store, cfg, browser_hosts, today, log=log)
             log(f"  {n} Detailseiten geladen")
     finally:
         fetcher.close()
@@ -204,20 +226,23 @@ def run(cfg: Config, only: set[str] | None = None, skip_details: bool = False,
     log(f"Bericht: {out / 'bericht.html'}")
 
     ncfg = cfg.notify or {}
-    if notify_enabled and any((ncfg.get(k) or {}).get("aktiv") for k in ("email", "telegram")):
-        cats = set(ncfg.get("nur_kategorien") or [TREFFER, KNAPP_UEBER])
-        min_score = int(ncfg.get("min_score", 0))
-        candidates = [x for x in listings if x.category in cats and x.score >= min_score]
-        fresh = store.unnotified([x.key for x in candidates])
-        items = [x for x in candidates if x.key in fresh or x.previous_price]
-        if items:
-            log(f"→ Benachrichtigung über {len(items)} Inserate")
-            if notify(ncfg, items, log=log):
-                store.mark_notified([x.key for x in items])
-        else:
-            log("Keine neuen Treffer für Benachrichtigungen.")
+    pending = notification_candidates(store, listings, ncfg)
+    if notify_enabled and pending:
+        log(f"→ Benachrichtigung über {len(pending)} Inserate")
+        if notify(ncfg, pending, log=log, whatsapp_cfg=cfg.whatsapp):
+            store.mark_notified([x.key for x in pending])
+            pending = []
+    elif notify_enabled:
+        log("Keine neuen Treffer für Benachrichtigungen.")
     store.close()
-    return 0
+    return {
+        "started": started,
+        "finished": datetime.now().isoformat(timespec="seconds"),
+        "counts": {"gelesen": len(listings), **counts, "neu": n_new},
+        "sources": status,
+        "notify": [summary_item(x) for x in pending],
+        "report": str(out / "bericht.html"),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -231,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--demo", action="store_true", help="Offline-Demo mit Beispielseiten (keine echten Angebote)")
     ap.add_argument("--quellen", help="nur diese Quellen (Komma-getrennt, z. B. truckscout24,autoline)")
     ap.add_argument("--ohne-details", action="store_true", help="keine Detailseiten nachladen")
-    ap.add_argument("--ohne-benachrichtigung", action="store_true", help="keine E-Mail/Telegram senden")
+    ap.add_argument("--ohne-benachrichtigung", action="store_true", help="keine E-Mail/Telegram/WhatsApp senden")
     ap.add_argument("--debug-html", action="store_true", help="abgerufene Seiten in ausgabe/debug speichern")
     ap.add_argument("--links", action="store_true", help="nur die manuellen Suchlinks ausgeben")
     args = ap.parse_args(argv)
@@ -248,5 +273,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.debug_html:
         cfg.debug_html = True
     only = {s.strip() for s in args.quellen.split(",")} if args.quellen else None
-    return run(cfg, only=only, skip_details=args.ohne_details,
-               notify_enabled=not (args.ohne_benachrichtigung or args.demo))
+    run(cfg, only=only, skip_details=args.ohne_details,
+        notify_enabled=not (args.ohne_benachrichtigung or args.demo))
+    return 0

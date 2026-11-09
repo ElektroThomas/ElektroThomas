@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ l.title }} – {{ portal_title }}{% endblock %}
+{% block content %}
+{% set cat_label = {'treffer':'Treffer','knapp_ueber':'Knapp über Budget','pruefen':'Prüfen (Angaben fehlen)','verworfen':'vom Bot aussortiert'} %}
+<p class="small"><a href="{{ url_for('main.index') }}">← Übersicht</a></p>
+<h1>{{ l.title or l.url }}
+  {% if l.prev_price and l.price_gross and l.price_gross < l.prev_price %}<span class="badge drop">PREIS ↓</span>{% endif %}
+  {% if l.stale %}<span class="badge stale">nicht mehr gefunden</span>{% endif %}
+  {% if l.manual %}<span class="badge">manuell erfasst</span>{% endif %}</h1>
+<p class="sub">{{ l.vtype or 'Typ unklar' }} · Score <b>{{ l.score }}</b> · {{ cat_label.get(l.category, l.category) }}
+  · <span class="st st-{{ l.status }}">{{ l.status_label }}</span>{% if l.assignee_name %} · zuständig: {{ l.assignee_name }}{% endif %}</p>
+
+<div class="actions">
+  {% if l.url %}<a class="btn" href="{{ l.url }}" target="_blank" rel="noopener noreferrer">Original-Inserat öffnen ↗</a>{% endif %}
+  <a class="btn primary" href="{{ url_for('anfragen.listing_inquiry', token=l.token) }}">✉ Anfrage per E-Mail</a>
+  <a class="btn wa" href="{{ share }}" target="_blank" rel="noopener noreferrer">Per WhatsApp teilen</a>
+</div>
+
+<div class="cols">
+<div>
+  <div class="card">
+    <div class="facts">
+      <div><span>Preis</span><b>{% if l.price %}{{ l.price|eur }}{% if l.price_net %} netto{% endif %}{% if l.negotiable %} VB{% endif %}{% elif l.price_on_request %}auf Anfrage{% else %}–{% endif %}</b></div>
+      <div><span>Preis brutto (gerechnet)</span><b>{{ l.price_gross|eur or '–' }}</b>{% if l.prev_price and l.price_gross and l.price_gross < l.prev_price %}<div class="small plus">vorher {{ l.prev_price|eur }}</div>{% endif %}</div>
+      <div><span>Baujahr / EZ</span><b>{{ l.year or '–' }}{% if l.year_estimated %} (geschätzt){% endif %}</b></div>
+      <div><span>Kilometer</span><b>{{ l.km|num or '–' }}</b></div>
+      <div><span>Standort</span><b>{{ l.location or '–' }}</b></div>
+      <div><span>Quelle</span><b>{{ l.source }}</b>{% if l.also_on %}<div class="small">auch auf: {{ l.also_on|join(', ') }}</div>{% endif %}</div>
+      <div><span>Erstmals gesehen</span><b>{{ l.first_seen|dt }}</b></div>
+      <div><span>Zuletzt gesehen</span><b>{{ l.last_seen|dt }}</b></div>
+      <div><span>Kontakt (aus Inserat)</span><b>{% if l.contact_email %}<a href="mailto:{{ l.contact_email }}">{{ l.contact_email }}</a>{% else %}–{% endif %}</b></div>
+    </div>
+    {% if l.reasons or l.flags %}
+    <h3>Ausstattung &amp; Hinweise</h3>
+    <div class="small">{% for r in l.reasons %}<span class="plus">{{ r }}</span>{{ ' · ' if not loop.last }}{% endfor %}</div>
+    {% for f in l.flags %}<div class="small flag">⚠ {{ f }}</div>{% endfor %}
+    {% if l.reject_reason %}<div class="small flag">Bot: aussortiert – {{ l.reject_reason }}</div>{% endif %}
+    {% endif %}
+    {% if l.text %}<details><summary>Inseratstext (Auszug)</summary><div class="pre small">{{ l.text[:3000] }}</div></details>{% endif %}
+  </div>
+
+  <h2 id="anfragen">Anfragen &amp; Antworten ({{ inquiries|length }})</h2>
+  <div class="card thread">
+    {% if inquiries %}{% include "_inquiry_list.html" %}{% else %}<p class="small">Noch keine Anfrage gesendet.</p>{% endif %}
+    <form method="post" action="{{ url_for('anfragen.check_mailbox') }}" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small">Postfach jetzt prüfen</button></form>
+  </div>
+
+  <h2 id="kommentare">Kommentare ({{ comments|length }})</h2>
+  <div class="card thread">
+    {% for c in comments %}
+      <div class="c"><div class="meta"><b>{{ c.user_name or 'System' }}</b> · {{ c.created_at|dt }}</div><div class="pre">{{ c.text }}</div></div>
+    {% endfor %}
+    <form method="post" action="{{ url_for('main.listing_comment', token=l.token) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="ct">Kommentar</label>
+      <textarea id="ct" name="text" placeholder="z. B. Angerufen, Fahrzeug noch da – Besichtigung Samstag möglich" required></textarea>
+      <div class="actions"><button class="btn">Kommentar speichern</button></div>
+    </form>
+  </div>
+</div>
+
+<div>
+  <div class="card">
+    <h3 style="margin-top:0">Bearbeitung im Team</h3>
+    <form method="post" action="{{ url_for('main.listing_status', token=l.token) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="s">Status</label>
+      <select id="s" name="status">{% for s, label in statuses %}<option value="{{ s }}" {{ 'selected' if s == l.status }}>{{ label }}</option>{% endfor %}</select>
+      <label for="a">Zuständig</label>
+      <select id="a" name="assignee"><option value="">niemand</option>
+        {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == l.assignee_id }}>{{ u.display_name }}</option>{% endfor %}</select>
+      <label for="n">Notiz zur Änderung (optional)</label>
+      <input id="n" type="text" name="comment" placeholder="z. B. zu alt für unsere Halle">
+      <div class="actions"><button class="btn primary">Speichern</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Verlauf</h3>
+    <ul class="feed">
+    {% for a in activity %}<li><span class="small">{{ a.created_at|dt }}</span><br><b>{{ a.user_name or 'System' }}</b> {{ a.action }}</li>
+    {% else %}<li class="small">Noch keine Aktivität.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+</div>
+{% endblock %}

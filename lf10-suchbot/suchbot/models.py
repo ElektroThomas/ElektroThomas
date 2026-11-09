@@ -33,6 +33,8 @@ class Listing:
     foreign: bool = False             # eindeutig ausländischer Standort
     maybe_foreign: bool = False
     details_loaded: bool = False
+    contact_email: str = ""           # E-Mail des Anbieters, falls auf der Detailseite angegeben
+    manual: bool = False              # vom Team im Portal manuell erfasst
 
     # Ergebnis der Bewertung
     key: str = ""

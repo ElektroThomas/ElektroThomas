@@ -1,0 +1,30 @@
+# Team-Portal auf einem eigenen Server (z. B. kleiner Mietserver) mit automatischem HTTPS.
+# Anleitung: PORTAL.md -> "Von unterwegs erreichbar machen"
+services:
+  portal:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - TZ=Europe/Berlin
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./ausgabe:/app/ausgabe
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - portal
+
+volumes:
+  caddy_data:
