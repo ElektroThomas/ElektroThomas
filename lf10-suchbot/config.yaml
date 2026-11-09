@@ -1,0 +1,202 @@
+# =============================================================================
+#  LF10-Suchbot – Konfiguration
+#  Suchprofil: gebrauchte Löschfahrzeuge vergleichbar LF 10, max. 10 Jahre alt,
+#  Budget bis 150.000 €, ganz Deutschland.
+# =============================================================================
+
+suchprofil:
+  max_alter_jahre: 10        # Baujahr/Erstzulassung ab (aktuelles Jahr − 10), 2026 → ab 2016
+  # min_baujahr: 2016        # alternativ fest vorgeben (hat Vorrang vor max_alter_jahre)
+  max_preis: 150000          # Budget in Euro
+  preisbasis: brutto         # brutto: Netto-Preise (zzgl. MwSt.) werden mit 19 % hochgerechnet.
+                             # Kommunen/Feuerwehren können i. d. R. keine Vorsteuer ziehen → brutto.
+  mwst_satz: 0.19
+  toleranz_prozent: 10       # bis +10 % über Budget als "knapp über Budget" zeigen (0 = aus)
+  min_preis: 10000           # darunter = Teile/Modelle/Schrott → aussortieren
+  min_score: 35              # Mindest-Vergleichbarkeit mit LF 10 (0–100)
+  nur_deutschland: true      # Inserate mit eindeutig ausländischem Standort aussortieren
+  unklare_anzeigen: true     # Inserate ohne Baujahr/Preis im Abschnitt "Prüfen" zeigen
+
+# Vergleichbarkeit der Fahrzeugtypen mit einem LF 10 (Basispunkte, 0 = Typ ausschließen).
+# Dazu kommen bis zu +30 Punkte Ausstattung (Wasser, Pumpe, Beladung, Rettungssatz …)
+# und bis zu +5 Punkte für jüngeres Baujahr.
+typen:
+  "HLF 10": 75
+  "LF 10": 70
+  "HLF 20": 68
+  "LF 20": 65
+  "LF 10/6 (alte Norm)": 60
+  "MLF": 55
+  "RLF-A": 55               # österreichisches Rüstlöschfahrzeug
+  "LF (Typ unklar)": 45
+  "LF 16": 45
+  "StLF": 45
+  "Löschfahrzeug (Typ unklar)": 40
+  "LF 8": 35
+  "TSF-W": 35
+  "TLF": 30
+  "Feuerwehrfahrzeug (Typ unklar)": 30
+  "KLF": 25
+  "TSF": 20
+
+abruf:
+  pause_min_sek: 4           # Pause zwischen zwei Abrufen beim selben Portal
+  pause_max_sek: 8
+  timeout_sek: 30
+  robots_beachten: true      # robots.txt der Portale respektieren (empfohlen)
+  # user_agent: "..."        # optional eigener User-Agent
+  details_max: 30            # max. Detailseiten pro Lauf (für fehlendes Baujahr/Preis)
+  details_fuer_ausstattung: true  # auch Detailseiten mit fehlender Ausstattungsbeschreibung laden
+  details_cache_tage: 7      # Detailseiten so lange zwischenspeichern
+  debug_html_speichern: false
+
+ausgabe:
+  ordner: ausgabe            # bericht.html, treffer.csv, alle_inserate.csv, treffer.json, suchbot.db
+
+# -----------------------------------------------------------------------------
+#  Benachrichtigung über NEUE Treffer und Preissenkungen
+#  Passwörter/Tokens nicht hier eintragen, sondern als Umgebungsvariable setzen.
+# -----------------------------------------------------------------------------
+benachrichtigung:
+  nur_kategorien: [treffer, knapp_ueber]   # optional zusätzlich: pruefen
+  min_score: 50
+  email:
+    aktiv: false
+    smtp_server: smtp.ihr-anbieter.de      # SMTP-Server Ihres E-Mail-Anbieters
+    smtp_port: 587                         # 587 = STARTTLS, 465 = SSL
+    benutzer: name@beispiel.de
+    passwort_env: LF10_SMTP_PASSWORT       # Umgebungsvariable mit dem Passwort
+    absender: name@beispiel.de
+    empfaenger: [name@beispiel.de]
+  telegram:
+    aktiv: false
+    bot_token_env: LF10_TELEGRAM_TOKEN     # Token von @BotFather
+    chat_id: ""                            # eigene Chat-ID (z. B. via @userinfobot)
+
+# -----------------------------------------------------------------------------
+#  E-Mail-Suchaufträge auswerten (empfohlen für mobile.de und Kleinanzeigen,
+#  die automatisierte Abrufe meist blockieren): Dort eine Suche speichern und
+#  per E-Mail benachrichtigen lassen – der Bot liest diese Mails per IMAP.
+# -----------------------------------------------------------------------------
+email_suchauftraege:
+  aktiv: false
+  imap_server: imap.ihr-anbieter.de        # IMAP-Server Ihres E-Mail-Anbieters
+  imap_port: 993
+  benutzer: name@beispiel.de
+  passwort_env: LF10_IMAP_PASSWORT
+  ordner: INBOX                            # tipp: per Mailregel in eigenen Ordner sortieren
+  tage: 14                                 # Mails der letzten N Tage auswerten
+  absender_filter: [mobile.de, kleinanzeigen.de, truckscout24, maschinensucher, autoline, ebay, zoll-auktion]
+
+# -----------------------------------------------------------------------------
+#  Quellen, die der Bot direkt abruft.
+#  urls:        Ergebnisseite(n). Eigene Suchen einfach im Browser zusammenklicken
+#               und die Adresse hier einfügen.
+#  detail_muster: Regex für Links auf Inserats-Detailseiten.
+#  seiten_param / seiten_url: Blättern (seiten_url mit Platzhalter {seite}).
+#  modus: browser  → Seite mit echtem Browser laden (pip install playwright).
+# -----------------------------------------------------------------------------
+quellen:
+  - name: truckscout24
+    aktiv: true
+    urls:
+      - url: https://www.truckscout24.de/kommunal-sonderfahrzeuge/gebraucht/feuerwehr-rettung
+        seiten_param: page
+        max_seiten: 15
+    detail_muster: 'truckscout24\.[a-z.]+/tsp/ts-\d{3}-\d{2}-\d{3}'
+
+  - name: maschinensucher
+    aktiv: true
+    urls:
+      - url: https://www.maschinensucher.de/Feuerwehrfahrzeug-Rettungswagen/ci-2402
+        seiten_param: page
+        max_seiten: 12
+    detail_muster: 'maschinensucher\.de/[^?#]+/i-\d+'
+
+  - name: autoline
+    aktiv: true
+    urls:
+      - url: https://autoline.de/-/Feuerwehrautos/Deutschland--c350cntDE
+        seiten_param: page
+        max_seiten: 5
+    detail_muster: 'autoline\.[a-z.]+/-/Verkauf/Feuerwehrautos/'
+
+  - name: mobile.de
+    aktiv: true
+    hinweis: blockiert automatisierte Abrufe häufig → E-Mail-Suchauftrag nutzen
+    urls:
+      - https://suchen.mobile.de/lkw/mercedes-benz-feuerwehr.html
+      - https://suchen.mobile.de/lkw/man-feuerwehr.html
+    detail_muster: 'mobile\.de/.*details\.html\?(?:.*&)?id=\d+'
+
+  - name: kleinanzeigen
+    aktiv: true
+    hinweis: blockiert automatisierte Abrufe häufig → E-Mail-Suchauftrag nutzen
+    urls:
+      - url: https://www.kleinanzeigen.de/s-anhaenger-nutzfahrzeuge/feuerwehr/k0c276
+        # Blätter-Format von Kleinanzeigen – falls Seite 2 nicht klappt, im Browser prüfen
+        seiten_url: https://www.kleinanzeigen.de/s-anhaenger-nutzfahrzeuge/seite:{seite}/feuerwehr/k0c276
+        max_seiten: 4
+      - https://www.kleinanzeigen.de/s-lf-10-feuerwehr/k0
+      - https://www.kleinanzeigen.de/s-hlf-10/k0
+      - https://www.kleinanzeigen.de/s-mlf-feuerwehr/k0
+      - https://www.kleinanzeigen.de/s-anhaenger-nutzfahrzeuge/l%C3%B6schfahrzeug/k0c276
+    detail_muster: 'kleinanzeigen\.de/s-anzeige/'
+
+  - name: ebay
+    aktiv: true
+    urls:
+      - https://www.ebay.de/sch/i.html?_nkw=feuerwehr+l%C3%B6schfahrzeug&_ipg=120
+      - https://www.ebay.de/sch/i.html?_nkw=feuerwehr+lf+10&_ipg=120
+    detail_muster: 'ebay\.de/itm/'
+
+  - name: zoll-auktion
+    aktiv: true
+    hinweis: Startseite; eigene Suche (z. B. "Feuerwehr") im Browser ausführen und URL hier ergänzen
+    urls:
+      - https://www.zoll-auktion.de/
+    detail_muster: 'zoll-auktion\.de/auktion/produkt/'
+
+  # Händler-Bestandsseiten: ohne detail_muster arbeitet der Bot im generischen Modus und nimmt
+  # alle Links, deren Text nach Feuerwehr/LF/HLF/MLF klingt. Eigene Händler einfach ergänzen.
+  - name: haendler-feuerwehrtechnik-berlin
+    aktiv: true
+    urls:
+      - https://www.truckscout24.de/tsd/75588/feuerwehrtechnik-berlin-berlin
+    detail_muster: 'truckscout24\.[a-z.]+/tsp/ts-\d{3}-\d{2}-\d{3}'
+
+  - name: haendler-merkel-feuerwehrfahrzeuge
+    aktiv: true
+    urls:
+      - https://www.truckscout24.de/tsd/232898/merkel-feuerwehrfahrzeuge-gruenberg
+    detail_muster: 'truckscout24\.[a-z.]+/tsp/ts-\d{3}-\d{2}-\d{3}'
+
+# -----------------------------------------------------------------------------
+#  Links für die manuelle Suche / zum Anlegen von Suchaufträgen (erscheinen im Bericht)
+# -----------------------------------------------------------------------------
+manuelle_links:
+  - name: mobile.de – Feuerwehr-LKW Mercedes-Benz
+    url: https://suchen.mobile.de/lkw/mercedes-benz-feuerwehr.html
+    hinweis: Filter Erstzulassung ab 2016 + Preis bis 150.000 € setzen und als Suchauftrag speichern
+  - name: mobile.de – Feuerwehr-LKW MAN
+    url: https://suchen.mobile.de/lkw/man-feuerwehr.html
+  - name: Kleinanzeigen – Nutzfahrzeuge "Feuerwehr"
+    url: https://www.kleinanzeigen.de/s-anhaenger-nutzfahrzeuge/feuerwehr/k0c276
+    hinweis: „Suche speichern“ → E-Mail-Benachrichtigung
+  - name: Kleinanzeigen – "LF 10 Feuerwehr"
+    url: https://www.kleinanzeigen.de/s-lf-10-feuerwehr/k0
+  - name: truckscout24 – Feuerwehrfahrzeuge & Rettungswagen
+    url: https://www.truckscout24.de/kommunal-sonderfahrzeuge/gebraucht/feuerwehr-rettung
+  - name: truckscout24 – Händlerverzeichnis Feuerwehrfahrzeuge
+    url: https://www.truckscout24.de/tsd/tci-2402
+  - name: Maschinensucher – Feuerwehrfahrzeuge & Rettungswagen
+    url: https://www.maschinensucher.de/Feuerwehrfahrzeug-Rettungswagen/ci-2402
+  - name: autoline – Feuerwehrautos in Deutschland
+    url: https://autoline.de/-/Feuerwehrautos/Deutschland--c350cntDE
+  - name: Zoll-Auktion (Auktionshaus von Bund, Ländern und Gemeinden)
+    url: https://www.zoll-auktion.de/
+    hinweis: Kommunen versteigern hier ausgemusterte Fahrzeuge – meist älter als 10 Jahre
+  - name: VEBEG (Verwertung Bundesfahrzeuge)
+    url: https://www.vebeg.de/
+  - name: eBay – Feuerwehr Löschfahrzeug
+    url: https://www.ebay.de/sch/i.html?_nkw=feuerwehr+l%C3%B6schfahrzeug

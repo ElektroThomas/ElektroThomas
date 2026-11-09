@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><title>Beispielportal mit strukturierten Daten</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "item": {
+      "@type": "Vehicle", "name": "BEISPIEL Scania P 280 HLF 20 Schlingmann",
+      "url": "jsonld_hlf20.html", "vehicleModelDate": "2016",
+      "mileageFromOdometer": {"@type": "QuantitativeValue", "value": 21000, "unitCode": "KMT"},
+      "description": "HLF 20 mit 1.600 l Wasser, Rettungssatz, Lichtmast",
+      "offers": {"@type": "Offer", "price": "149000", "priceCurrency": "EUR",
+                 "availableAtOrFrom": {"@type": "Place", "address": {"@type": "PostalAddress",
+                   "postalCode": "50667", "addressLocality": "Köln", "addressCountry": "DE"}}}
+    }},
+    {"@type": "ListItem", "position": 2, "item": {
+      "@type": "Vehicle", "name": "BEISPIEL Mercedes Atego 1326 LF 10",
+      "url": "jsonld_lf10_alt.html", "vehicleModelDate": "2014",
+      "offers": {"@type": "Offer", "price": "98000", "priceCurrency": "EUR"}
+    }}
+  ]
+}
+</script>
+</head>
+<body><main><p>Die Ergebnisse werden per JavaScript geladen.</p></main></body>
+</html>

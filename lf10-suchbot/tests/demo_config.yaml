@@ -1,0 +1,38 @@
+# Offline-Demo: python suchbot.py --demo
+# Nutzt die Beispielseiten in tests/fixtures – KEINE echten Angebote.
+demo: true
+
+suchprofil:
+  min_baujahr: 2016          # fest, damit Demo und Tests unabhängig vom Datum gleich bleiben
+  max_preis: 150000
+  preisbasis: brutto
+  toleranz_prozent: 10
+  min_preis: 10000
+  min_score: 35
+  nur_deutschland: true
+  unklare_anzeigen: true
+
+abruf:
+  pause_min_sek: 0
+  pause_max_sek: 0
+  robots_beachten: true
+  details_max: 10
+  details_fuer_ausstattung: false
+
+ausgabe:
+  ordner: ../ausgabe/demo
+
+quellen:
+  - name: demo-portal
+    urls: [fixtures/portal_liste.html]
+    detail_muster: 'detail_\w+\.html'
+  - name: demo-kleinanzeigen
+    urls: [fixtures/kleinanzeigen_liste.html]
+    detail_muster: 'ka_\w+\.html'
+  - name: demo-jsonld
+    urls: [fixtures/jsonld_liste.html]
+    detail_muster: 'jsonld_\w+\.html'
+
+manuelle_links:
+  - name: (Demo) Hier stehen im echten Lauf die Links zu mobile.de, Kleinanzeigen, truckscout24 usw.
+    url: https://www.truckscout24.de/kommunal-sonderfahrzeuge/gebraucht/feuerwehr-rettung
