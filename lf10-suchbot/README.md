@@ -4,7 +4,7 @@ Der Bot durchsucht deutsche Gebrauchtfahrzeug-Portale nach **Löschfahrzeugen, d
 
 Welche Fahrzeugtypen als Alternative in Frage kommen, steht in **[LF10-Alternativen.md](LF10-Alternativen.md)**.
 
-> **Team-Portal:** Wenn mehrere Personen zusammenarbeiten, `start_portal.bat` bzw. `python portal.py` starten. Das ist eine Web-Oberfläche mit eigenem Zugang je Person, Status und Zuständigkeit pro Fahrzeug, Kommentaren, E-Mail-Anfragen an Verkäufer und Händler (Antworten werden automatisch zugeordnet) und WhatsApp-Teilen. Anleitung: **[PORTAL.md](PORTAL.md)**.
+> **Team-Portal:** Wenn mehrere Personen zusammenarbeiten, `start_portal.bat` bzw. `python portal.py` starten. Das ist eine Web-Oberfläche mit eigenem Zugang je Person, Status und Zuständigkeit pro Fahrzeug, Kommentaren, E-Mail-Anfragen an Verkäufer und Händler (Antworten werden automatisch zugeordnet) und WhatsApp-Teilen. Anleitung: **[PORTAL.md](PORTAL.md)**. Das Portal läuft kostenlos auf einem eigenen Windows-PC (`windows\autostart_einrichten.bat`), von unterwegs per VPN (Tailscale oder FRITZ!Box) erreichbar.
 
 ## Schnellstart
 

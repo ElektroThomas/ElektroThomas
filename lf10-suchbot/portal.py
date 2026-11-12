@@ -7,10 +7,28 @@
 """
 import argparse
 import getpass
+import logging
 import sys
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+
+def _log_to_file(path_arg: str) -> None:
+    """Ausgaben in eine Datei umleiten (für den Start im Hintergrund per Aufgabenplanung)."""
+    path = Path(path_arg)
+    if not path.is_absolute():
+        path = HERE / path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and path.stat().st_size > 5 * 1024 * 1024:  # einfache Rotation ab 5 MB
+        path.replace(path.with_suffix(path.suffix + ".1"))
+    stream = open(path, "a", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stderr = stream
+
+
+def log(msg: str) -> None:
+    print(f"{datetime.now():%d.%m.%Y %H:%M:%S}  {msg}", flush=True)
 
 
 def main() -> int:
@@ -23,12 +41,18 @@ def main() -> int:
     ap.add_argument("--config", default=str(HERE / "config.yaml"))
     ap.add_argument("--host", default=None, help="Standard aus config.yaml (portal.host) oder 0.0.0.0")
     ap.add_argument("--port", type=int, default=None, help="Standard aus config.yaml (portal.port) oder 8080")
+    ap.add_argument("--logdatei", default=None,
+                    help="Ausgaben in diese Datei schreiben (relativ zum Programmordner), z. B. ausgabe/portal.log")
     sub = ap.add_subparsers(dest="cmd")
     u = sub.add_parser("benutzer", help="Benutzer anlegen oder Passwort zurücksetzen")
     u.add_argument("name")
     u.add_argument("--admin", action="store_true")
     u.add_argument("--anzeigename", default="")
     args = ap.parse_args()
+    if args.logdatei:
+        _log_to_file(args.logdatei)
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr,
+                        format="%(asctime)s  %(name)s: %(message)s", datefmt="%d.%m.%Y %H:%M:%S")
 
     from suchportal import create_app
     from suchportal.auth import MIN_PASSWORD, create_user
@@ -54,12 +78,12 @@ def main() -> int:
             db.commit()
         return 0
 
-    app = create_app(args.config)
+    app = create_app(args.config, log=log)
     portal = app.config["BOT_CONFIG"].portal or {}
     host = args.host or portal.get("host") or "0.0.0.0"
     port = args.port or int(portal.get("port") or 8080)
-    print(f"LF10-Suchportal läuft auf http://{'localhost' if host in ('0.0.0.0', '::') else host}:{port}  "
-          f"(Beenden mit Strg+C)")
+    log(f"LF10-Suchportal läuft auf http://{'localhost' if host in ('0.0.0.0', '::') else host}:{port}"
+        f"{'' if args.logdatei else '  (Beenden mit Strg+C)'}")
     from waitress import serve
     serve(app, host=host, port=port, threads=8)
     return 0

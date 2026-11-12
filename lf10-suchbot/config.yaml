@@ -113,8 +113,9 @@ whatsapp:
 portal:
   titel: LF10-Suchportal
   organisation: "die Freiwillige Feuerwehr Musterstadt"   # erscheint in Anfrage-Texten
-  basis_url: http://localhost:8080         # Adresse, unter der das Team das Portal erreicht
-                                           # (für Links in WhatsApp/E-Mail), z. B. https://lf10.meine-ff.de
+  basis_url: http://localhost:8080         # Adresse, unter der das Team das Portal erreicht (für Links in
+                                           # WhatsApp/E-Mail), z. B. https://feuerwehr-pc.tail1234.ts.net
+                                           # (Tailscale, siehe PORTAL.md) oder http://feuerwehr-pc:8080
   host: 0.0.0.0                            # 0.0.0.0 = im Netzwerk erreichbar
   port: 8080
   hinter_proxy: false                      # true, wenn Caddy/nginx davor steht (Docker-Variante)

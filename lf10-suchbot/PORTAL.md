@@ -16,48 +16,82 @@ Das Portal ist die gemeinsame Web-Oberfläche für den Suchbot. Mehrere Personen
 | **Suchläufe** | Automatisch zu festen Uhrzeiten (Standard 7:40 und 17:40 Uhr) oder per Knopf „Jetzt suchen“, mit Quellen-Status und Protokoll. |
 | **Team** | Administratoren legen Zugänge an. Es gibt zwei Rollen: Administrator und Mitglied. |
 
-## 1. Starten (PC im Feuerwehrhaus oder Büro)
+## 1. Starten – kostenlos auf einem eigenen PC
 
-**Windows:** [Python](https://www.python.org/downloads/) (3.10 oder neuer) installieren, dabei „Add python.exe to PATH“ anhaken. Dann **`start_portal.bat`** doppelklicken.
+Das Portal braucht keinen gemieteten Server. Ein Windows-PC, der eingeschaltet bleibt, reicht, zum Beispiel im Feuerwehrhaus, im Büro oder zu Hause. Kosten entstehen nur für den Strom.
 
-**Linux/macOS:**
+**Einmalig einrichten (ca. 15 Minuten):**
 
-```bash
-cd lf10-suchbot
-python3 -m pip install -r requirements.txt
-python3 portal.py
+1. [Python](https://www.python.org/downloads/) (3.10 oder neuer) von python.org installieren und dabei **„Add python.exe to PATH“** anhaken. Die Version aus dem Microsoft Store bitte nicht verwenden.
+2. Den Programmordner an einen kurzen Pfad legen, z. B. `C:\LF10\lf10-suchbot`. Dazu auf GitHub „Code → Download ZIP“ wählen und entpacken.
+3. **`windows\autostart_einrichten.bat`** per Rechtsklick → **„Als Administrator ausführen“**. Das Skript
+   - installiert die nötigen Pakete,
+   - startet das Portal automatisch im Hintergrund, wahlweise bei der Windows-Anmeldung oder beim Hochfahren,
+   - gibt Port 8080 in der Firewall **nur** für das eigene Netz und für Tailscale frei,
+   - schaltet auf Wunsch Standby und Ruhezustand ab,
+   - öffnet zum Schluss den **Einrichtungs-Link**.
+4. Den Einrichtungs-Link im Browser öffnen und den ersten Administrator anlegen, also dich selbst. Weitere Personen kommen später unter **Team** dazu.
+
+Danach läuft das Portal unter `http://localhost:8080` und im eigenen Netz unter `http://<PC-Name>:8080`.
+
+| Datei im Ordner `windows` | wofür |
+|---|---|
+| `autostart_einrichten.bat` | einmalig einrichten (als Administrator) |
+| `portal_neustart.bat` | nach Änderungen an `config.yaml` neu starten |
+| `autostart_entfernen.bat` | Autostart und Firewall-Freigabe wieder entfernen |
+
+Das Protokoll steht in `ausgabe\portal.log`. Zum Ausprobieren ohne Autostart genügt `start_portal.bat` (Fenster offen lassen).
+
+Die Skripte sind nicht auf einem echten Windows-PC getestet. Falls etwas hakt, die Meldung im Fenster bzw. `ausgabe\portal.log` schicken.
+
+## 2. Von unterwegs zugreifen – kostenlos per VPN
+
+Das Portal bleibt dabei **unsichtbar fürs Internet**. Nur Geräte im eigenen VPN kommen dran.
+
+### Empfohlen: Tailscale (kostenloser Tarif)
+
+Der kostenlose Personal-Tarif reicht: laut Tailscale bis zu 6 Personen und unbegrenzt viele eigene Geräte. Er ist für nicht-kommerzielle Nutzung gedacht.
+
+1. Auf [tailscale.com](https://tailscale.com/) ein kostenloses Konto anlegen, z. B. mit einem Google-, Microsoft- oder Apple-Konto.
+2. **Tailscale auf dem Portal-PC** installieren und anmelden. Im Tailscale-Menü (Taskleiste) **„Run unattended“** einschalten, damit die Verbindung auch ohne angemeldeten Windows-Benutzer steht.
+3. **Tailscale-App aufs Handy** (App Store / Google Play), mit demselben Konto anmelden und die Verbindung einschalten.
+4. Im Handy-Browser `http://<PC-Name>:8080` öffnen. Den PC-Namen zeigt die Tailscale-App.
+
+**HTTPS-Adresse (optional, empfehlenswert):** Auf dem Portal-PC einmalig eine Eingabeaufforderung als Administrator öffnen und
+
+```
+tailscale serve --bg 8080
 ```
 
-Beim ersten Start steht in der Konsole ein **Einrichtungs-Link**, er liegt auch in `ausgabe/ersteinrichtung.txt`, zum Beispiel:
+ausführen. Danach ist das Portal unter `https://<pc-name>.<dein-tailnet>.ts.net` erreichbar, verschlüsselt und weiterhin nur im VPN. Diese Adresse in `config.yaml` als `portal.basis_url` eintragen, damit Links in E-Mails und WhatsApp-Nachrichten direkt ins Portal führen. Danach `windows\portal_neustart.bat` ausführen.
 
-```
-ERSTEINRICHTUNG: Noch kein Benutzer vorhanden. Administrator anlegen unter:
-  http://localhost:8080/einrichtung?token=…
-```
+**Weitere Teammitglieder:** Im Tailscale-Adminbereich bis zu 6 Personen einladen. Oder unter „Machines“ nur den Portal-PC mit ihnen **teilen** („Share“): Dann sehen sie ausschließlich den Portal-PC und nicht deine anderen Geräte. Jede Person braucht ein eigenes kostenloses Tailscale-Konto.
 
-Diesen Link öffnen und den ersten Administrator anlegen. Danach unter **Team** die weiteren Personen anlegen und die Zugangsdaten persönlich weitergeben, nicht in die WhatsApp-Gruppe posten.
+### Alternative ohne Zusatzdienst: VPN der FRITZ!Box
 
-Im eigenen Netzwerk erreicht das Team das Portal unter `http://<PC-Name oder IP>:8080`. Beim ersten Start fragt Windows eventuell nach einer Firewall-Freigabe, diese für „Private Netzwerke“ erlauben.
+Steht am Standort eine FRITZ!Box mit aktuellem FRITZ!OS, kann sie selbst kostenlos ein WireGuard-VPN bereitstellen:
 
-Damit das Portal dauerhaft läuft, `start_portal.bat` in den Autostart legen oder per Aufgabenplanung „Beim Start“ ausführen. Der PC muss dafür eingeschaltet bleiben.
+1. In der FRITZ!Box unter „Internet → MyFRITZ!-Konto“ ein kostenloses MyFRITZ!-Konto einrichten.
+2. Unter „Internet → Freigaben → VPN (WireGuard)“ ein Gerät hinzufügen und den QR-Code mit der WireGuard-App auf dem Handy scannen.
+3. Mit eingeschaltetem VPN `http://<IP-Adresse des PCs>:8080` öffnen.
 
-## 2. Von unterwegs erreichbar machen (Handy)
+Voraussetzung ist eine öffentliche IPv4- oder IPv6-Adresse. Bei manchen Anschlüssen (z. B. DS-Lite) klappt das nicht ohne Weiteres. Ältere Kabel-Modelle wie die FRITZ!Box 6490/6590 Cable können kein WireGuard. Menüpfade können je nach FRITZ!OS-Version abweichen.
 
-| Variante | Aufwand | Hinweis |
-|---|---|---|
-| **A. Tailscale** (privates VPN, kostenlos für kleine Teams) | gering | Portal läuft auf dem PC im Feuerwehrhaus, jede Person installiert die Tailscale-App. Nichts ist öffentlich im Internet. Die Suche läuft über den normalen Internetanschluss, das wird von Portalen seltener blockiert. |
-| **B. Eigener kleiner Server** (Mietserver, ca. 4–6 €/Monat) mit Docker | mittel | Läuft rund um die Uhr, HTTPS automatisch. Achtung: Viele Fahrzeugportale blockieren Rechenzentrums-IPs, dann hauptsächlich mit E-Mail-Suchaufträgen arbeiten. |
-| Router-Portfreigabe | – | **nicht empfohlen** (ohne HTTPS gehen Passwörter unverschlüsselt durchs Netz) |
+### Später: Link fürs ganze Team ohne VPN-App
 
-**Variante B mit Docker:**
+Wenn alle das Portal ohne App erreichen sollen, sind ebenfalls kostenlos möglich: **Cloudflare Tunnel** (braucht eine eigene Domain, deren DNS bei Cloudflare liegt; Zugangsschutz für bis zu 50 Personen im Gratis-Tarif) oder **Tailscale Funnel** (öffentliche `ts.net`-Adresse). Dann ist das Portal aber **öffentlich im Internet** erreichbar, geschützt nur durch die Anmeldung. Deshalb erst mit VPN starten.
 
-1. Server mit Docker anlegen und eine Subdomain auf den Server zeigen lassen (z. B. `lf10.meine-feuerwehr.de`).
-2. Ordner `lf10-suchbot` auf den Server kopieren.
-3. `.env.example` nach `.env` kopieren und `PORTAL_DOMAIN`, `LF10_MAIL_PASSWORT` sowie `LF10_PORTAL_SECRET` (eine lange Zufallszeichenkette) eintragen.
-4. In `config.yaml` setzen: `portal.basis_url: https://lf10.meine-feuerwehr.de` und `portal.hinter_proxy: true`.
-5. `docker compose up -d --build` ausführen. Den Einrichtungs-Link zeigt `docker compose logs portal`.
+### Nur falls doch gewünscht: gemieteter Server (kostenpflichtig)
 
-**Datensicherung:** Alles Wichtige liegt im Ordner `ausgabe/`. Darin sind `suchbot.db` (Fahrzeuge, Kommentare, Anfragen, Benutzer) und `anhaenge/` (E-Mail-Anhänge). Den Ordner regelmäßig sichern.
+Für einen Mietserver (ca. 4–6 €/Monat) liegen `Dockerfile`, `docker-compose.yml` und `deploy/Caddyfile` bei:
+
+1. `.env.example` nach `.env` kopieren und ausfüllen.
+2. In `config.yaml` `portal.basis_url` und `portal.hinter_proxy: true` setzen.
+3. `docker compose up -d --build` ausführen.
+
+Viele Fahrzeugportale sperren Server-Adressen, deshalb ist der eigene PC meist die bessere Wahl.
+
+**Datensicherung:** Alles Wichtige liegt im Ordner `ausgabe/`. Darin sind `suchbot.db` (Fahrzeuge, Kommentare, Anfragen, Benutzer) und `anhaenge/` (E-Mail-Anhänge). Den Ordner regelmäßig sichern, z. B. auf einen USB-Stick oder ein NAS.
 
 ## 3. Team-Postfach für Anfragen einrichten
 
@@ -111,7 +145,7 @@ Telegram als Alternative für automatische Gruppen-Nachrichten: siehe `benachric
 ## 5. Sicherheit und Datenschutz
 
 - Jede Person hat einen eigenen Zugang. Passwörter haben mindestens 8 Zeichen und werden nur verschlüsselt (gehasht) gespeichert. Nach 5 Fehlversuchen ist der Zugang für 5 Minuten gesperrt.
-- Von außen nur über HTTPS (Variante B) oder VPN (Variante A) zugreifen.
+- Von unterwegs nur über VPN (Tailscale oder FRITZ!Box) zugreifen. Die Firewall-Regel aus `autostart_einrichten.bat` lässt nur das eigene Netz und Tailscale durch.
 - Im Portal liegen personenbezogene Daten: Namen, E-Mail-Adressen und Handynummern des Teams sowie Kontaktdaten und E-Mails von Verkäufern. Deshalb auf eigenem Rechner oder Server betreiben, Zugänge ausgeschiedener Personen unter „Team“ deaktivieren und Datensicherungen schützen. Bei einem Mietserver auf einen Anbieter mit Auftragsverarbeitungsvertrag (AVV) achten.
 - `ausgabe/portal_secret.key` (bzw. `LF10_PORTAL_SECRET`) nicht weitergeben. Damit werden die Anmelde-Sitzungen signiert.
 

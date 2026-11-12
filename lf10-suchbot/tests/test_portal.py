@@ -105,6 +105,15 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(self.c.get("/").status_code, 200)
 
+    def test_session_cookie_secure_only_over_https(self):
+        path = f"/einrichtung?token={self.app.config['SETUP_TOKEN']}"  # Seite mit Formular -> Sitzung wird angelegt
+        r = self.c.get(path, base_url="https://feuerwehr-pc.tail1234.ts.net")
+        self.assertIn("Secure", r.headers.get("Set-Cookie", ""))
+        r = self.app.test_client().get(path, base_url="http://192.168.178.20:8080")
+        cookie = r.headers.get("Set-Cookie", "")
+        self.assertTrue(cookie)
+        self.assertNotIn("Secure", cookie)  # im eigenen Netz per http muss die Anmeldung auch klappen
+
     def test_csrf_and_roles(self):
         self.setup_admin()
         self.assertEqual(self.c.post("/haendler", data={"name": "X"}).status_code, 400)  # ohne CSRF-Token

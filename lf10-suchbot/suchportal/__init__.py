@@ -6,7 +6,8 @@ import secrets
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from flask import Flask, g
+from flask import Flask, g, has_request_context, request
+from flask.sessions import SecureCookieSessionInterface
 
 from suchbot import whatsapp
 from suchbot.config import load_config
@@ -52,6 +53,11 @@ def _fmt_size(n: int | None) -> str:
     return f"{n / 1024 / 1024:.1f} MB".replace(".", ",")
 
 
+class _RequestAwareSessions(SecureCookieSessionInterface):
+    def get_cookie_secure(self, app) -> bool:
+        return bool(has_request_context() and request.is_secure)
+
+
 def create_app(config_path: str | Path | None = None, start_jobs: bool = True, log=print) -> Flask:
     config_path = Path(config_path or HERE / "config.yaml").resolve()
     cfg = load_config(config_path)
@@ -68,10 +74,12 @@ def create_app(config_path: str | Path | None = None, start_jobs: bool = True, l
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=str(portal.get("basis_url", "")).startswith("https://"),
         MAX_CONTENT_LENGTH=2 * 1024 * 1024,
         PORTAL_TITLE=portal.get("titel") or "LF10-Suchportal",
     )
+    # Secure-Cookie nur, wenn die Anfrage wirklich über HTTPS kam: So klappt die Anmeldung sowohl über
+    # die HTTPS-Adresse (Tailscale/Caddy) als auch per http://PC-Name:8080 im eigenen Netz.
+    app.session_interface = _RequestAwareSessions()
     if portal.get("hinter_proxy"):
         # hinter Caddy/nginx: echte Client-IP und https-Schema aus den Proxy-Headern übernehmen
         from werkzeug.middleware.proxy_fix import ProxyFix
