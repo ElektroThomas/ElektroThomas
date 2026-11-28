@@ -218,6 +218,28 @@ quellen:
       - https://www.zoll-auktion.de/
     detail_muster: 'zoll-auktion\.de/auktion/produkt/'
 
+  # Fahrzeugbörse von feuerwehr.de (Rubrik "Fahrzeuge – Biete")
+  - name: feuerwehr.de-markt
+    aktiv: true
+    urls:
+      - http://www.feuerwehr.de/markt/index.php?r=9
+    detail_muster: 'feuerwehr\.de/markt/index\.php\?(?:.*&)?n=\d+'
+
+  # Vorführfahrzeuge der Hersteller (neu/neuwertig, oft kurzfristig verfügbar – Preis anfragen)
+  - name: ziegler-vorfuehrfahrzeuge
+    aktiv: true
+    hinweis: Fahrzeuge sind als Datenblatt-PDF verlinkt; Menü-Links werden so ignoriert
+    urls:
+      - https://www.ziegler.de/de/vorfuehrfahrzeuge/
+    detail_muster: 'ziegler\.de/.+\.pdf'
+
+  - name: feuerwehrtechnik-berlin
+    aktiv: true
+    hinweis: Händler mit Neu- und Gebrauchtfahrzeugen
+    urls:
+      - https://feuerwehrtechnikberlin.de/
+    detail_muster: 'feuerwehrtechnikberlin\.de/(?:en/)?fahrzeuge/[^/?#]+/?$'
+
   # Händler-Bestandsseiten: ohne detail_muster arbeitet der Bot im generischen Modus und nimmt
   # alle Links, deren Text nach Feuerwehr/LF/HLF/MLF klingt. Eigene Händler einfach ergänzen.
   - name: haendler-feuerwehrtechnik-berlin
@@ -257,6 +279,15 @@ manuelle_links:
   - name: Zoll-Auktion (Auktionshaus von Bund, Ländern und Gemeinden)
     url: https://www.zoll-auktion.de/
     hinweis: Kommunen versteigern hier ausgemusterte Fahrzeuge – meist älter als 10 Jahre
+  - name: feuerwehr.de – Fahrzeugbörse „Fahrzeuge – Biete“
+    url: http://www.feuerwehr.de/markt/index.php?r=9
+  - name: Ziegler – Vorführfahrzeuge (sofort verfügbar)
+    url: https://www.ziegler.de/de/vorfuehrfahrzeuge/
+    hinweis: neu, Preis auf Anfrage – mit Landesförderung evtl. interessant
+  - name: Feuerwehrtechnik Berlin – Bestand
+    url: https://feuerwehrtechnikberlin.de/
+  - name: alle-lkw.de – Feuerwehrfahrzeuge
+    url: https://www.alle-lkw.de/kommunal-sonderfahrzeuge/feuerwehrfahrzeuge
   - name: VEBEG (Verwertung Bundesfahrzeuge)
     url: https://www.vebeg.de/
   - name: eBay – Feuerwehr Löschfahrzeug
